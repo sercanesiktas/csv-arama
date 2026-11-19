@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__BASLIK__</title>
+<meta name="description" content="__ACIKLAMA__">
+<style>
+  :root { --bg:#fff; --yazi:#1d1b2e; --soluk:#6b6880; --cizgi:#e4e1f0; --kart:#f7f6fc; --vurgu:#4f46e5; color-scheme: light dark; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#14121f; --yazi:#ece9fb; --soluk:#9a97b3; --cizgi:#2b2840; --kart:#1b1830; --vurgu:#9c8cff; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--yazi); font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:32px 16px 64px; }
+  h1 { font-size:1.6rem; margin:0 0 4px; }
+  .alt { color:var(--soluk); margin:0 0 20px; }
+  .alt a { color:var(--vurgu); }
+  form { display:grid; gap:8px; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); margin-bottom:16px; }
+  input,select { font:inherit; color:inherit; background:var(--kart); border:1px solid var(--cizgi); border-radius:8px; padding:10px 12px; width:100%; }
+  input[type=search] { grid-column:1/-1; font-size:1.05rem; }
+  input:focus,select:focus { outline:2px solid var(--vurgu); outline-offset:1px; }
+  #sayi { color:var(--soluk); font-size:.9rem; margin:0 0 12px; }
+  ul { list-style:none; margin:0; padding:0; display:grid; gap:10px; }
+  li { border:1px solid var(--cizgi); border-radius:10px; padding:12px 14px; background:var(--kart); }
+  li .baslik { font-weight:600; color:inherit; text-decoration:none; }
+  li a.baslik:hover { color:var(--vurgu); text-decoration:underline; }
+  li p { margin:4px 0 8px; color:var(--soluk); font-size:.92rem; }
+  .etiket { display:inline-block; font-size:.75rem; border:1px solid var(--cizgi); border-radius:999px; padding:1px 9px; margin-right:6px; color:var(--soluk); }
+  button { display:block; margin:18px auto 0; font:inherit; color:var(--bg); background:var(--vurgu); border:0; border-radius:8px; padding:10px 20px; cursor:pointer; }
+  button[hidden] { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>__BASLIK__</h1>
+  <p class="alt"><span id="toplam">…</span> kayıt.__ALT_BAGLANTI__</p>
+  <form onsubmit="return false">
+    <input id="q" type="search" placeholder="Ara…" autofocus>
+    __FILTRE_KUTULARI__
+  </form>
+  <p id="sayi" aria-live="polite"></p>
+  <ul id="liste"></ul>
+  <button id="daha" hidden>Daha fazla göster</button>
+</main>
+<script>
+const AYAR = __AYAR__;
+__ARA_JS__
+
+const liste = document.getElementById('liste');
+const sayi = document.getElementById('sayi');
+const daha = document.getElementById('daha');
+const q = document.getElementById('q');
+let indeks = [], eslesen = [], gosterilen = 0;
+
+function filtreDegerleri() {
+  const f = {};
+  AYAR.filtre.forEach((s, i) => { f[s] = document.getElementById('f-' + i).value; });
+  return f;
+}
+
+function cizilecek() {
+  eslesen = ara(indeks, q.value, filtreDegerleri());
+  gosterilen = 0;
+  liste.textContent = '';
+  sayi.textContent = eslesen.length.toLocaleString('tr-TR') + ' sonuç';
+  fazlaGoster();
+}
+
+function fazlaGoster() {
+  for (const satir of eslesen.slice(gosterilen, gosterilen + AYAR.sayfa)) {
+    const li = document.createElement('li');
+    const baslik = AYAR.baglanti && satir[AYAR.baglanti] ? document.createElement('a') : document.createElement('span');
+    baslik.className = 'baslik';
+    baslik.textContent = satir[AYAR.baslik] || '(başlıksız)';
+    if (baslik.tagName === 'A') {
+      const adres = satir[AYAR.baglanti];
+      if (/^https?:\/\//i.test(adres)) { baslik.href = adres; baslik.target = '_blank'; baslik.rel = 'noopener'; }
+    }
+    li.appendChild(baslik);
+    for (const s of AYAR.goster) {
+      if (!satir[s]) continue;
+      const p = document.createElement('p');
+      p.textContent = satir[s];
+      li.appendChild(p);
+    }
+    for (const s of AYAR.filtre) {
+      if (!satir[s]) continue;
+      const e = document.createElement('span');
+      e.className = 'etiket';
+      e.textContent = satir[s];
+      li.appendChild(e);
+    }
+    liste.appendChild(li);
+  }
+  gosterilen = Math.min(eslesen.length, gosterilen + AYAR.sayfa);
+  daha.hidden = gosterilen >= eslesen.length;
+}
+
+fetch('veri.json')
+  .then((r) => r.json())
+  .then((j) => {
+    const sutunlar = j.sutunlar;
+    const satirlar = j.satirlar.map((d) => Object.fromEntries(sutunlar.map((s, i) => [s, d[i]])));
+    indeks = hazirla(satirlar, AYAR.arama);
+    document.getElementById('toplam').textContent = satirlar.length.toLocaleString('tr-TR');
+    AYAR.filtre.forEach((s, i) => {
+      const secici = document.getElementById('f-' + i);
+      [...new Set(satirlar.map((x) => x[s]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr')).forEach((d) => {
+        const o = document.createElement('option');
+        o.value = d; o.textContent = d;
+        secici.appendChild(o);
+      });
+    });
+    cizilecek();
+  })
+  .catch(() => { sayi.textContent = 'Veri yüklenemedi, sayfayı yenileyin.'; });
+
+q.addEventListener('input', cizilecek);
+AYAR.filtre.forEach((s, i) => document.getElementById('f-' + i).addEventListener('change', cizilecek));
+daha.addEventListener('click', fazlaGoster);
+</script>
+</body>
+</html>

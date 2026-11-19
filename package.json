@@ -1,0 +1,15 @@
+{
+  "name": "csv-arama",
+  "version": "0.1.0",
+  "description": "Bir CSV dosyasından GitHub Pages'te yayınlanabilecek, Türkçe harfe duyarlı statik bir arama sayfası üretir",
+  "type": "module",
+  "bin": { "csv-arama": "bin/csv-arama.js" },
+  "main": "src/uret.js",
+  "files": ["src", "bin", "README.md", "LICENSE"],
+  "scripts": { "test": "node --test test/*.test.js" },
+  "keywords": ["csv", "search", "static", "github-pages", "turkish"],
+  "author": "Sercan Eşiktaş",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/sercanesiktas/csv-arama.git" },
+  "engines": { "node": ">=18" }
+}

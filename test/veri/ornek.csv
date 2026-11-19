@@ -1,0 +1,8 @@
+ad,kategori,aciklama,adres
+İyileştirme önerisi,metin,"Yazıyı iyileştirir, kısa tutar",https://example.com/1
+Işık ve gölge,gorsel,Portre aydınlatma,https://example.com/2
+Şeker fiyatları,metin,Fiyat analizi,javascript:alert(1)
+Çiçek bahçesi,gorsel,Manzara,
+"Alıntı ""tırnak"" içeren",kod,"Satır
+sonu içeren",https://example.com/5
+<img src=x onerror=alert(1)>,kod,"<script>alert(1)</script>",https://example.com/6
